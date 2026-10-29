@@ -90,9 +90,6 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: ./server
-          push: true
-          tags: ${{ steps.meta-backend.outputs.tags }}
-          labels: ${{ steps.meta-backend.outputs.labels }}
 
   deploy:
     name: Deploy to production EC2
