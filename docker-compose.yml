@@ -29,7 +29,7 @@ services:
       context: ./client
       args:
         VITE_API_URL: /api
-        VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
     container_name: ai-notes-frontend
     restart: unless-stopped
     depends_on:
