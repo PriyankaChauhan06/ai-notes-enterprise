@@ -125,7 +125,7 @@ function Notes() {
       <div className="flex h-full min-h-0 flex-col">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between mb-5">
-          <Card className="w-[-webkit-fill-available] mr-5 p-3">
+          <Card className="w-[-webkit-fill-available] p-3">
             <div className="flex justify-between items-center">
               <div className="flex w-full mr-4">
                 <Select
@@ -147,39 +147,42 @@ function Notes() {
                 />
               </div>
 
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-medium text-gray-700">
-                  Favorites
-                </span>
+              <Card className="p-3 mr-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium text-gray-700 xl:block md:hidden">
+                    Favorites
+                  </span>
 
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={showFavoritesOnly}
-                  onClick={() => setShowFavoritesOnly((current) => !current)}
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-                    showFavoritesOnly ? "bg-blue-600" : "bg-gray-300"
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform duration-200 ${
-                      showFavoritesOnly ? "translate-x-5" : "translate-x-0.5"
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={showFavoritesOnly}
+                    title={showFavoritesOnly ? "Show All Notes" : "Show Favorites Only"}
+                    onClick={() => setShowFavoritesOnly((current) => !current)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                      showFavoritesOnly ? "bg-blue-600" : "bg-gray-300"
                     }`}
-                  />
-                </button>
-              </div>
+                  >
+                    <span
+                      className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform duration-200 ${
+                        showFavoritesOnly ? "translate-x-5" : "translate-x-0.5"
+                      }`}
+                    />
+                  </button>
+                </div>
+              </Card>
+
+              <Button
+                onClick={() => {
+                  setEditingNote(null);
+                  setIsNoteDialogOpen(true);
+                }}
+                className="min-w-max"
+              >
+                + New Note
+              </Button>
             </div>
           </Card>
-
-          <Button
-            onClick={() => {
-              setEditingNote(null);
-              setIsNoteDialogOpen(true);
-            }}
-            className="min-w-max"
-          >
-            + New Note
-          </Button>
         </div>
 
         {/* Notes */}

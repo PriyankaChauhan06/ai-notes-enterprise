@@ -1,35 +1,15 @@
 import { NavLink } from "react-router-dom";
-import { useAuth } from "../../contexts/AuthContext";
+import AInoteLogo from "../../assets/AInote-logo.svg";
+import { navItems } from "../../constants/navItems";
 
 function Sidebar() {
-  const { logout } = useAuth();
-
-  const handleLogout = async () => {
-    await logout();
-  };
-
-  const navItems = [
-    {
-      label: "Dashboard",
-      path: "/dashboard",
-    },
-    {
-      label: "Notes",
-      path: "/notes",
-    },
-    {
-      label: "AI Assistant",
-      path: "/ai-assistant",
-    },
-  ];
-
   return (
-    <aside className="hidden w-64 shrink-0 border-r border-gray-200 bg-white lg:block">
-      <div className="px-6 py-4">
-        <h1 className="text-xl font-bold">AI Notes Enterprise</h1>
+    <aside className="hidden shrink-0 border-r border-gray-200 bg-white lg:block">
+      <div className="p-3 border-b border-gray-200">
+        <img src={AInoteLogo} alt="NoteMind" className="h-14 w-auto" />
       </div>
 
-      <nav className="p-4 mt-7 border-t border-gray-200">
+      <nav className="p-3">
         {navItems.map((item) => (
           <NavLink
             key={item.path}
@@ -42,17 +22,9 @@ function Sidebar() {
               }`
             }
           >
-            {item.label}
+            {item.icon && <item.icon aria-hidden="true" />}
           </NavLink>
         ))}
-
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="my-7 block w-auto rounded-lg px-4 py-3 text-left text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 transition absolute bottom-0"
-        >
-          Logout
-        </button>
       </nav>
     </aside>
   );

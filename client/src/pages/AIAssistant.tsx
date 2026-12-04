@@ -22,6 +22,7 @@ import {
   Dialog,
   Select,
 } from "../components/common/index";
+import { getStoredUser } from "../utils/auth-storage";
 
 type AIMode = "ask" | "generate";
 type PendingAction = NonNullable<AskAIResult["pendingAction"]>;
@@ -31,7 +32,6 @@ function AIAssistant() {
   const [mode, setMode] = useState<AIMode>("generate");
   const [response, setResponse] = useState("");
   const [generatedNote, setGeneratedNote] = useState<AINote | null>(null);
-  const [sources, setSources] = useState<AISource[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [history, setHistory] = useState<AIConversation[]>([]);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
@@ -51,6 +51,8 @@ function AIAssistant() {
     useNotesContext();
 
   const { runs, isLoading: isRunsLoading, loadRuns } = useAgentRuns();
+
+  const { name }: any = getStoredUser() || { name: "User" };
 
   const {
     analytics,
@@ -111,7 +113,6 @@ function AIAssistant() {
     const currentPrompt = prompt.trim();
 
     setResponse("");
-    setSources([]);
     setGeneratedNote(null);
     setIsGenerating(true);
 
@@ -160,7 +161,6 @@ function AIAssistant() {
       } else {
         setConversationId(null);
         setResponse("");
-        setSources([]);
         setGeneratedNote(null);
         setPendingAction(null);
 
@@ -255,7 +255,6 @@ function AIAssistant() {
         setConversationId(null);
         setPendingAction(null);
         setResponse("");
-        setSources([]);
         setPrompt("");
       } else {
         applyAgentResult(result);
@@ -311,7 +310,6 @@ function AIAssistant() {
     setPrompt("");
     setResponse("");
     setGeneratedNote(null);
-    setSources([]);
     setPendingAction(null);
   }
 
@@ -319,7 +317,6 @@ function AIAssistant() {
     setConversationId(null);
     setPrompt("");
     setResponse("");
-    setSources([]);
     setGeneratedNote(null);
     setPendingAction(null);
   }
@@ -399,7 +396,6 @@ function AIAssistant() {
 
   function applyAgentResult(result: AskAIResult) {
     setResponse(result.answer);
-    setSources(result.sources ?? []);
     setPendingAction(result?.pendingAction ?? null);
     if (result.conversationId) {
       setConversationId(result.conversationId);
@@ -415,98 +411,7 @@ function AIAssistant() {
   }, [conversationId, selectedConversation?.messages.length, mode]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* Mode Selector / Prompt Composer */}
-      <div className="flex justify-end items-center mb-5">
-        <div className="border rounded-xl border-gray-200 bg-white w-[-webkit-fill-available] flex items-end gap-3 p-2">
-          <div className="flex-1">
-            <Textarea
-              placeholder={
-                mode === "ask"
-                  ? "Ask something about your notes..."
-                  : "Ask Anything"
-              }
-              rows={1}
-              value={prompt}
-              disabled={isGenerating}
-              onChange={(e) => {
-                setPrompt(e.target.value);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-
-                  if (!isGenerating && prompt.trim()) {
-                    handleGenerate();
-                  }
-                }
-              }}
-              className="resize-none border-0 px-2 py-2 shadow-none focus:ring-0 scrollbar-hide pl-1"
-            />
-          </div>
-
-          <Button
-            type="button"
-            onClick={handleGenerate}
-            disabled={isGenerating || !prompt.trim()}
-            className="shrink-0"
-          >
-            {isGenerating ? "..." : mode === "ask" ? "Ask" : "Generate"}
-          </Button>
-        </div>
-
-        <div className="border rounded-xl border-gray-200 bg-white min-w-max h-fit p-1 mx-5">
-          <button
-            type="button"
-            disabled={isGenerating}
-            onClick={() => handleModeChange("ask")}
-            className={`rounded-lg px-5 py-3 text-sm font-medium transition ${
-              mode === "ask"
-                ? "bg-blue-600 text-white shadow-sm"
-                : "text-gray-500 hover:text-gray-900"
-            }`}
-          >
-            Ask My Notes
-          </button>
-
-          <button
-            type="button"
-            disabled={isGenerating}
-            onClick={() => handleModeChange("generate")}
-            className={`rounded-lg px-5 py-3 text-sm font-medium transition ${
-              mode === "generate"
-                ? "bg-blue-600 text-white shadow-sm"
-                : "text-gray-500 hover:text-gray-900"
-            }`}
-          >
-            Generate Note
-          </button>
-        </div>
-
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() => setIsAnalyticsOpen(true)}
-            title="click to Show Analytics"
-            className="rounded-xl font-medium transition-all duration-200 bg-blue-600 text-white hover:bg-blue-700 p-2"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.8}
-              stroke="currentColor"
-              className="h-7 w-7"
-            >
-              <rect x="3" y="3" width="7.5" height="7.5" rx="1" />
-              <rect x="14" y="3" width="7.5" height="7.5" rx="1" />
-              <rect x="3" y="14" width="7.5" height="7.5" rx="1" />
-              <rect x="14" y="14" width="7.5" height="7.5" rx="1" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
+    <div className="flex h-full min-h-0 flex-col relative">
       {/* Analytics Dialog */}
       <Dialog
         open={isAnalyticsOpen}
@@ -794,62 +699,63 @@ function AIAssistant() {
       </Dialog>
 
       {/* Scrollable Result Area */}
-      <div className="flex items-start scrollbar-none overflow-y-auto pr-1">
+      <div className="flex items-start scrollbar-none overflow-y-auto h-full mb-28 pb-1 pr-1">
         {/* All Chats */}
-        <Card className="flex flex-col h-full min-h-0 w-52 scrollbar-none p-3 mr-5">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={handleNewChat}
-            disabled={isGenerating}
-            className="mb-3"
-          >
-            New
-          </Button>
+        {mode === "ask" && (
+          <Card className="flex flex-col h-full min-h-0 w-52 scrollbar-none p-3 mr-5">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleNewChat}
+              disabled={isGenerating}
+              className="mb-3"
+            >
+              New
+            </Button>
 
-          {isHistoryLoading ? (
-            <p className="text-sm text-gray-500">Loading history...</p>
-          ) : history.length === 0 ? (
-            <p className="text-sm text-gray-500">No notes yet.</p>
-          ) : (
-            <div className="space-y-3 scrollbar-none overflow-auto w-[-webkit-fill-available]">
-              {history?.map((conversation) => {
-                const conversationTitle = getConversationTitle(conversation);
-                return (
-                  <button
-                    key={conversation._id}
-                    type="button"
-                    onClick={() => {
-                      setMode("ask");
-                      setConversationId(conversation._id);
-                      setPrompt("");
-                      setResponse("");
-                      setSources([]);
-                      setGeneratedNote(null);
-                      setPendingAction(null);
-                    }}
-                    className={`w-full rounded-lg border p-2 text-left transition ${
-                      conversation._id === conversationId
-                        ? "border-blue-300 bg-blue-50"
-                        : "border-gray-200 bg-gray-50 hover:bg-gray-100"
-                    }`}
-                  >
-                    <p
-                      className="truncate text-sm font-medium text-gray-800"
-                      title={conversationTitle}
+            {isHistoryLoading ? (
+              <p className="text-sm text-gray-500">Loading history...</p>
+            ) : history.length === 0 ? (
+              <p className="text-sm text-gray-500">No notes yet.</p>
+            ) : (
+              <div className="space-y-3 scrollbar-none overflow-auto w-[-webkit-fill-available]">
+                {history?.map((conversation) => {
+                  const conversationTitle = getConversationTitle(conversation);
+                  return (
+                    <button
+                      key={conversation._id}
+                      type="button"
+                      onClick={() => {
+                        setMode("ask");
+                        setConversationId(conversation._id);
+                        setPrompt("");
+                        setResponse("");
+                        setGeneratedNote(null);
+                        setPendingAction(null);
+                      }}
+                      className={`w-full rounded-lg border p-2 text-left transition ${
+                        conversation._id === conversationId
+                          ? "border-blue-300 bg-blue-50"
+                          : "border-gray-200 bg-gray-50 hover:bg-gray-100"
+                      }`}
                     >
-                      {conversationTitle}
-                    </p>
+                      <p
+                        className="truncate text-sm font-medium text-gray-800"
+                        title={conversationTitle}
+                      >
+                        {conversationTitle}
+                      </p>
 
-                    <p className="mt-1 text-xs text-gray-500">
-                      {new Date(conversation.updatedAt).toLocaleString()}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </Card>
+                      <p className="mt-1 text-xs text-gray-500">
+                        {new Date(conversation.updatedAt).toLocaleString()}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+        )}
 
         <div className="flex flex-col gap-5 md:flex-row w-full h-full min-h-0">
           {/* AI Response */}
@@ -925,38 +831,6 @@ function AIAssistant() {
           )}
 
           {/* Sources — only for RAG */}
-          {mode === "ask" && sources?.length > 0 && (
-            <Card className="flex h-full min-h-0 w-full flex-col ml-5">
-              {/* Fixed Header */}
-              <div className="mb-5 shrink-0">
-                <h2 className="text-xl font-semibold text-gray-900">Sources</h2>
-
-                <p className="mt-1 text-sm text-gray-500">
-                  These notes were used to generate the answer.
-                </p>
-              </div>
-
-              {/* Only Sources Scroll */}
-              <div className="min-h-0 flex-1 scrollbar-none overflow-y-auto pr-1">
-                <div className="grid gap-3 md:grid-cols-2">
-                  {sources.map((source) => (
-                    <div
-                      key={source.noteId}
-                      className="rounded-xl border border-gray-200 bg-gray-50 p-4"
-                    >
-                      <p className="text-sm font-semibold text-gray-800">
-                        {source.title}
-                      </p>
-
-                      <p className="mt-1 text-xs text-gray-500">
-                        {source.category}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </Card>
-          )}
 
           {/* Generated Note — only for Generate mode */}
           {mode === "generate" && generatedNote && (
@@ -1057,6 +931,13 @@ function AIAssistant() {
               </div>
             </Card>
           )}
+
+          {!generatedNote && !conversationId && (
+            <div className="flex justify-center items-center text-2xl font-medium w-full">
+              Hey {name?.charAt(0).toUpperCase() || "there"}, what would you like
+              to explore today?
+            </div>
+          )}
         </div>
 
         <Dialog
@@ -1133,6 +1014,111 @@ function AIAssistant() {
           </div>
         </Dialog>
       </div>
+
+      {/* Mode Selector / Prompt Composer */}
+      <Card className="flex flex-col scrollbar-none absolute bottom-0 left-0 right-0 p-3 mt-5">
+        <div className="flex justify-end items-center">
+          <div className="border rounded-xl border-gray-200 bg-white w-[-webkit-fill-available] flex items-center gap-3 p-2">
+            <div className="flex-1">
+              <Textarea
+                placeholder={
+                  mode === "ask"
+                    ? "Ask something about your notes..."
+                    : "Create a note on anything..."
+                }
+                rows={1}
+                value={prompt}
+                disabled={isGenerating}
+                onChange={(e) => {
+                  setPrompt(e.target.value);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+
+                    if (!isGenerating && prompt.trim()) {
+                      handleGenerate();
+                    }
+                  }
+                }}
+                className="resize-none border-0 shadow-none focus:ring-0 scrollbar-hide text-xl p-0"
+              />
+            </div>
+
+            <div className="rounded-xl bg-gray-200 text-black min-w-max h-fit p-1">
+              <button
+                type="button"
+                title="Ask questions about your notes"
+                disabled={isGenerating}
+                onClick={() => handleModeChange("ask")}
+                className={`rounded-lg px-5 py-3 text-sm font-medium transition ${
+                  mode === "ask" ? "bg-white shadow-sm" : "hover:text-gray-500"
+                }`}
+              >
+                Ask Note
+              </button>
+
+              <button
+                type="button"
+                title="Generate notes, summaries, and more"
+                disabled={isGenerating}
+                onClick={() => handleModeChange("generate")}
+                className={`rounded-lg px-5 py-3 text-sm font-medium transition ${
+                  mode === "generate"
+                    ? "bg-white shadow-sm"
+                    : "hover:text-gray-500"
+                }`}
+              >
+                Generate
+              </button>
+            </div>
+
+            <Button
+              type="button"
+              onClick={handleGenerate}
+              disabled={isGenerating || !prompt.trim()}
+              className="shrink-0 send-btn h-[-webkit-fill-available]"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <line x1="12" y1="19" x2="12" y2="5" />
+                <polyline points="5 12 12 5 19 12" />
+              </svg>
+            </Button>
+          </div>
+
+          {/* <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setIsAnalyticsOpen(true)}
+              title="click to Show Analytics"
+              className="rounded-xl font-medium transition-all duration-200 bg-blue-600 text-white hover:bg-blue-700 p-2"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.8}
+                stroke="currentColor"
+                className="h-7 w-7"
+              >
+                <rect x="3" y="3" width="7.5" height="7.5" rx="1" />
+                <rect x="14" y="3" width="7.5" height="7.5" rx="1" />
+                <rect x="3" y="14" width="7.5" height="7.5" rx="1" />
+                <rect x="14" y="14" width="7.5" height="7.5" rx="1" />
+              </svg>
+            </button>
+          </div> */}
+        </div>
+      </Card>
     </div>
   );
 }
