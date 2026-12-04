@@ -162,7 +162,7 @@ npm install
 Create `client/.env` and configure the frontend values:
 
 ```env
-VITE_API_URL=http://localhost:5000/api || http://13.126.123.238/api
+VITE_API_URL=http://localhost:5000/api/health || http://13.126.123.238/api/health
 VITE_GOOGLE_CLIENT_ID=your_google_client_id
 ```
 
