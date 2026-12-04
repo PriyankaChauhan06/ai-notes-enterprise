@@ -121,7 +121,7 @@ Update `server/.env` with your own configuration values:
 ```env
 NODE_ENV=local
 PORT=5000
-CLIENT_URL=http://localhost:5173
+CLIENT_URL=http://localhost:5173 || http://13.126.123.238
 
 MONGODB_URI=your_mongodb_connection_string
 
@@ -162,7 +162,7 @@ npm install
 Create `client/.env` and configure the frontend values:
 
 ```env
-VITE_API_URL=http://localhost:5000/api
+VITE_API_URL=http://localhost:5000/api || http://13.126.123.238/api
 VITE_GOOGLE_CLIENT_ID=your_google_client_id
 ```
 
@@ -192,7 +192,7 @@ cd client
 npm run dev
 ```
 
-The Vite development server prints the local frontend URL (typically `http://localhost:5173`). The backend listens on the configured `PORT` (typically `5000`).
+The Vite development server prints the local frontend URL (typically `http://localhost:5173 || http://13.126.123.238`). The backend listens on the configured `PORT` (typically `5000`).
 
 ## Docker Compose
 
