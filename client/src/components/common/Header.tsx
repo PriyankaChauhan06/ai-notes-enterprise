@@ -1,38 +1,89 @@
-import { useLocation } from "react-router-dom";
-import AInoteLogo from "../../assets/AInote-logo.svg";
+import { useState } from "react";
+import { NavLink } from "react-router-dom";
+import { LogOut } from "lucide-react";
 import { getStoredUser } from "../../utils/auth-storage";
+import { navItems } from "../../constants/navItems";
+import { useAuth } from "../../contexts/AuthContext";
+import { Button } from "../../components/common";
 
 function Header() {
-  const location = useLocation();
-  const { name }: any = getStoredUser() || { name: "User" };
+  const { name, email }: any = getStoredUser() || { name: "User", email: "" };
+  const [isOpen, setIsOpen] = useState(false);
+  const { logout } = useAuth();
 
-  let currentPage = location.pathname.split("/").filter(Boolean).pop() ?? "";
-  currentPage =
-    currentPage?.charAt(0).toUpperCase() + currentPage.slice(1).toLowerCase();
-
-  let description = "Welcome";
-  if (currentPage == "Ai-assistant") {
-    currentPage = "AI Assistant";
-    description = `Ask questions, generate notes, and manage your knowledge with AI`;
-  } else if (currentPage == "Notes") {
-    description = "View your Notes";
-  } else if (currentPage == "Dashboard") {
-    description = "Note Summary and Insights";
-  }
+  const handleLogout = async () => {
+    await logout();
+  };
 
   return (
-    <header className="flex items-center justify-between border-b border-gray-200 bg-white px-6 py-4">
-      <div>
-        <h2 className="text-lg font-semibold">{currentPage}</h2>
-
-        <p className="text-sm text-gray-500">{description}</p>
+    <header className="flex items-center justify-between border-b border-gray-200 bg-white py-4 pl-2 pr-5">
+      <div className="flex items-center">
+        {navItems.map((item) => (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            className={({ isActive }) =>
+              `block rounded-lg p-3 transition ${
+                isActive ? "text-blue-700" : "text-gray-600 hover:text-gray-900"
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <span className={isActive ? "text-blue-700 " : "text-black"}>
+                {item.label}
+              </span>
+            )}
+          </NavLink>
+        ))}
       </div>
 
-      <div className="flex items-center">
-        <div className="flex h-10 w-10 mt-2 mr-2 items-center justify-center rounded-full bg-gray-200 font-semibold">
+      <div className="relative">
+        {/* Profile Avatar */}
+        <Button
+          type="button"
+          title="Open profile menu"
+          variant="black"
+          onClick={() => setIsOpen(!isOpen)}
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-300 font-semibold transition"
+        >
           {name?.charAt(0).toUpperCase()}
-        </div>
-        <img src={AInoteLogo} alt="NoteMind" className="h-14 w-auto" />
+        </Button>
+
+        {/* Dropdown */}
+        {isOpen && (
+          <div className="absolute right-0 top-12 z-50 w-50 rounded-xl border border-gray-300 bg-white p-2 shadow-lg">
+            <div className="border-b border-gray-200 px-3 py-2">
+              <p className="font-semibold text-gray-900">{name}</p>
+              <p className="text-sm text-gray-500">{email}</p>
+            </div>
+
+            {/* <button
+              onClick={() => setIsOpen(false)}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-gray-600 hover:bg-gray-100"
+            >
+              <User size={18} />
+              Profile
+            </button>
+
+            <button
+              onClick={() => setIsOpen(false)}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-gray-600 hover:bg-gray-100"
+            >
+              <Settings size={18} />
+              Settings
+            </button> */}
+
+            <div className="my-1 border-t border-gray-200" />
+
+            <button
+              onClick={handleLogout}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-red-500 hover:bg-red-50"
+            >
+              <LogOut size={18} />
+              Logout
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

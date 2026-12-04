@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
-  variant?: "primary" | "danger" | "secondary";
+  variant?: "primary" | "danger" | "secondary" | "black";
 }
 
 function Button({
@@ -18,6 +18,7 @@ function Button({
     primary: "bg-blue-600 text-white hover:bg-blue-700",
     danger: "bg-red-600 text-white hover:bg-red-700",
     secondary: "bg-gray-200 text-gray-800 hover:bg-gray-300",
+    black: "bg-gray-300 text-black hover:bg-blue-700 hover:text-white",
   };
 
   return (
