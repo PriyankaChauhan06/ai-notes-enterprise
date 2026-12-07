@@ -10,6 +10,7 @@ import Dashboard from "../pages/Dashboard";
 import AIAssistant from "../pages/AIAssistant";
 import ProtectedRoute from "./ProtectedRoute";
 import OAuthCallback from "../pages/OAuthCallback";
+import AIAnalytics from "../pages/AIAnalytics";
 import { DashboardLayout } from "../layouts/index";
 
 function AppRoutes() {
@@ -25,6 +26,7 @@ function AppRoutes() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/notes" element={<Notes />} />
           <Route path="/ai-assistant" element={<AIAssistant />} />
+          <Route path="/ai-analytics" element={<AIAnalytics />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFound />} />

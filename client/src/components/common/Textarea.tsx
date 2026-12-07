@@ -1,4 +1,5 @@
 import { useEffect, useRef, type TextareaHTMLAttributes } from "react";
+import { twMerge } from "tailwind-merge";
 
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
@@ -36,7 +37,7 @@ function Textarea({
   }, [value, autoGrow, maxHeight]);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={twMerge("mb-3 flex flex-col gap-1", className)}>
       {label && <label className="font-medium text-gray-700">{label}</label>}
 
       <textarea

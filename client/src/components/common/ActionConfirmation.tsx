@@ -1,3 +1,5 @@
+import { Button } from "../../components/common";
+
 interface ActionConfirmationProps {
   action: "update_note" | "delete_note";
   onConfirm: () => void;
@@ -21,23 +23,25 @@ function ActionConfirmation({
       </p>
 
       <div className="mt-3 flex gap-2">
-        <button
+        <Button
           type="button"
           onClick={onCancel}
-          disabled={isLoading}
+          variant="transparent"
           className="rounded-md border px-4 py-2 text-sm"
+          aria-label="Close dialog"
         >
           Cancel
-        </button>
+        </Button>
 
-        <button
+        <Button
           type="button"
           onClick={onConfirm}
           disabled={isLoading}
+          variant="transparent"
           className="rounded-md px-4 py-2 text-sm"
         >
           {isLoading ? "Processing..." : "Confirm"}
-        </button>
+        </Button>
       </div>
     </div>
   );

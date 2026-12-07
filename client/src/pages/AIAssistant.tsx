@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { askAI, generateAI, getAIHistory } from "../services/ai.service";
+import {
+  askAI,
+  generateAI,
+  getAIHistory,
+  updateAIHistory,
+  deleteAIHistory,
+} from "../services/ai.service";
 import { useNotesContext } from "../contexts/NotesContext";
-import type { AnalyticsRange } from "../types/analytics";
-import { formatCost, formatTokens } from "../utils/helpers";
 import { getApiErrorMessage } from "../utils/api-error";
-import { ANALYTICS } from "../constants/analytics";
-import useAgentAnalytics from "../hooks/useAgentAnalytics";
-import useAgentRuns from "../hooks/useAgentRuns";
+import { Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 import type {
   AIConversation,
   AINote,
@@ -20,7 +22,6 @@ import {
   Textarea,
   Input,
   Dialog,
-  Select,
 } from "../components/common/index";
 import { getStoredUser } from "../utils/auth-storage";
 
@@ -29,18 +30,23 @@ type PendingAction = NonNullable<AskAIResult["pendingAction"]>;
 
 function AIAssistant() {
   const [prompt, setPrompt] = useState("");
-  const [mode, setMode] = useState<AIMode>("generate");
   const [response, setResponse] = useState("");
-  const [generatedNote, setGeneratedNote] = useState<AINote | null>(null);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [mode, setMode] = useState<AIMode>("generate");
+  const [generatedPrompt, setGeneratedPrompt] = useState("");
+  const [editingHistoryTitle, setEditingHistoryTitle] = useState("");
+  const [, setSources] = useState<AISource[]>([]);
   const [history, setHistory] = useState<AIConversation[]>([]);
-  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
-  const [conversationId, setConversationId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
-  const [isAnalyticsSectionOpen, setIsAnalyticsSectionOpen] = useState(true);
-  const [isToolUsageOpen, setIsToolUsageOpen] = useState(false);
-  const [aIRundOpen, setAIRundOpen] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
+  const [isDeleteHistoryDialogOpen, setIsDeleteHistoryDialogOpen] =
+    useState(false);
+  const [generatedNote, setGeneratedNote] = useState<AINote | null>(null);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [openHistoryMenu, setOpenHistoryMenu] = useState<string | null>(null);
+  const [editingHistoryId, setEditingHistoryId] = useState<string | null>(null);
+  const [conversationToDelete, setConversationToDelete] =
+    useState<AIConversation | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(
     null,
   );
@@ -50,18 +56,7 @@ function AIAssistant() {
   const { addNote, addNoteToState, updateNoteInState, removeNoteFromState } =
     useNotesContext();
 
-  const { runs, isLoading: isRunsLoading, loadRuns } = useAgentRuns();
-
   const { name }: any = getStoredUser() || { name: "User" };
-
-  const {
-    analytics,
-    analyticsRange,
-    isAnalyticsLoading,
-    analyticsError,
-    loadAnalytics,
-    changeAnalyticsRange,
-  } = useAgentAnalytics();
 
   useEffect(() => {
     async function loadHistory() {
@@ -71,6 +66,7 @@ function AIAssistant() {
 
         const sortedHistory = [...result].sort(
           (a, b) =>
+            Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)) ||
             new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
         );
         setHistory(sortedHistory);
@@ -83,7 +79,6 @@ function AIAssistant() {
     }
 
     loadHistory();
-    loadAnalytics();
   }, []);
 
   function getConversation(conversationId: string | null) {
@@ -96,21 +91,125 @@ function AIAssistant() {
   }
 
   function getConversationTitle(conversation: AIConversation) {
+    if (conversation.title?.trim()) return conversation.title.trim();
+
     const firstUserMessage = conversation.messages.find(
       (message) => message.role === "user",
     );
-
     if (!firstUserMessage) return "New Chat";
 
     const title = firstUserMessage.content.trim();
-
     return title.length > 45 ? `${title.slice(0, 45)}...` : title;
+  }
+
+  function handleEditHistoryTitle(conversation: AIConversation) {
+    setEditingHistoryId(conversation._id);
+    setEditingHistoryTitle(getConversationTitle(conversation));
+    setOpenHistoryMenu(null);
+  }
+
+  async function handleSaveHistoryTitle(conversation: AIConversation) {
+    const nextTitle = editingHistoryTitle.trim();
+    const currentTitle = getConversationTitle(conversation);
+
+    if (!nextTitle) {
+      toast.error("Chat title cannot be empty.");
+      return;
+    }
+
+    if (nextTitle === currentTitle) {
+      setEditingHistoryId(null);
+      setEditingHistoryTitle("");
+      return;
+    }
+
+    try {
+      const updated = await updateAIHistory(conversation._id, {
+        title: nextTitle,
+      });
+      setHistory((items) =>
+        items.map((item) =>
+          item._id === conversation._id
+            ? { ...item, title: updated.title ?? nextTitle }
+            : item,
+        ),
+      );
+      setEditingHistoryId(null);
+      setEditingHistoryTitle("");
+      toast.success("Chat title updated.");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
+    }
+  }
+
+  async function handleToggleHistoryPin(conversation: AIConversation) {
+    const isPinned = !conversation.isPinned;
+    try {
+      await updateAIHistory(conversation._id, { isPinned });
+      setHistory((items) =>
+        [
+          ...items.map((item) =>
+            item._id === conversation._id ? { ...item, isPinned } : item,
+          ),
+        ].sort(
+          (a, b) =>
+            Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)) ||
+            new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+        ),
+      );
+      toast.success(isPinned ? "Chat pinned to top." : "Chat unpinned.");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
+    } finally {
+      setOpenHistoryMenu(null);
+    }
+  }
+
+  const handleOpenDeleteHistoryDialog = (conversation: AIConversation) => {
+    setConversationToDelete(conversation);
+    setIsDeleteHistoryDialogOpen(true);
+  };
+
+  const handleCloseDeleteHistoryDialog = () => {
+    setIsDeleteHistoryDialogOpen(false);
+    setConversationToDelete(null);
+  };
+
+  async function handleConfirmDeleteHistory() {
+    if (!conversationToDelete) return;
+
+    try {
+      await deleteAIHistory(conversationToDelete._id);
+
+      setHistory((items) =>
+        items.filter((item) => item._id !== conversationToDelete._id),
+      );
+
+      if (conversationId === conversationToDelete._id) {
+        setConversationId(null);
+        setResponse("");
+        setSources([]);
+        setPendingAction(null);
+        setPrompt("");
+      }
+
+      toast.success("Chat history deleted permanently.");
+      handleCloseDeleteHistoryDialog();
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
+    } finally {
+      setOpenHistoryMenu(null);
+    }
   }
 
   async function handleGenerate() {
     if (!prompt.trim() || isGenerating) return;
 
     const currentPrompt = prompt.trim();
+
+    if (mode === "generate") {
+      setGeneratedPrompt(currentPrompt);
+    }
 
     setResponse("");
     setGeneratedNote(null);
@@ -149,8 +248,6 @@ function AIAssistant() {
         }
 
         // applyAgentResult(result);
-        await loadAnalytics(analyticsRange);
-        await loadRuns();
 
         // Update history immediately without refreshing
         updateConversationHistory(
@@ -168,6 +265,7 @@ function AIAssistant() {
         setResponse(result.response);
         setGeneratedNote(result.note);
       }
+      setPrompt("");
     } catch (error) {
       console.error("AI generation error:", getApiErrorMessage(error));
       toast.error(getApiErrorMessage(error));
@@ -207,12 +305,23 @@ function AIAssistant() {
   }
 
   async function handleRegenerate() {
-    if (!prompt.trim()) {
-      toast.error("Enter a prompt first.");
-      return;
-    }
+    if (!generatedPrompt.trim() || isGenerating) return;
 
-    await handleGenerate();
+    setIsGenerating(true);
+    setResponse("");
+    setGeneratedNote(null);
+
+    try {
+      const result = await generateAI(generatedPrompt);
+
+      setResponse(result.response);
+      setGeneratedNote(result.note);
+    } catch (error) {
+      console.error("AI regeneration error:", getApiErrorMessage(error));
+      toast.error(getApiErrorMessage(error));
+    } finally {
+      setIsGenerating(false);
+    }
   }
 
   async function handleCopy() {
@@ -242,8 +351,6 @@ function AIAssistant() {
       }
 
       // applyAgentResult(result);
-      await loadAnalytics(analyticsRange);
-      await loadRuns();
 
       if (result.conversationDeleted) {
         setHistory((currentHistory) =>
@@ -282,8 +389,6 @@ function AIAssistant() {
       const result = await askAI({ question: "No", conversationId });
 
       applyAgentResult(result);
-      await loadAnalytics(analyticsRange);
-      await loadRuns();
 
       updateConversationHistory(
         result.conversationId,
@@ -412,297 +517,11 @@ function AIAssistant() {
 
   return (
     <div className="flex h-full min-h-0 flex-col relative">
-      {/* Analytics Dialog */}
-      <Dialog
-        open={isAnalyticsOpen}
-        title="AI Analytics"
-        onClose={() => setIsAnalyticsOpen(false)}
-        scrollable
-      >
-        <div className="space-y-4">
-          {/* Time Range */}
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-medium text-gray-700">Time Range</p>
-
-            <Select
-              value={analyticsRange ?? "all"}
-              onChange={(e) => {
-                const value = e.target.value;
-
-                const nextRange: AnalyticsRange | undefined =
-                  value === "all" ? undefined : (value as AnalyticsRange);
-
-                changeAnalyticsRange(nextRange);
-              }}
-              disabled={isAnalyticsLoading}
-              options={ANALYTICS}
-            />
-          </div>
-
-          {/* Analytics Content */}
-          {isAnalyticsLoading ? (
-            <div className="rounded-lg border border-gray-200 p-4 text-sm text-gray-500">
-              Loading analytics...
-            </div>
-          ) : analyticsError ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-600">
-              {analyticsError}
-            </div>
-          ) : analytics ? (
-            <div className="space-y-3">
-              {/* Analytics Accordion */}
-              <div className="rounded-lg border border-gray-200">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setIsAnalyticsSectionOpen((current) => !current)
-                  }
-                  className="flex w-full items-center justify-between px-4 py-3 text-left bg-gray-100 rounded-tl-lg rounded-tr-lg"
-                >
-                  <span className="text-sm font-semibold">Analytics</span>
-
-                  <span className="text-lg leading-none">
-                    {isAnalyticsSectionOpen ? "−" : "+"}
-                  </span>
-                </button>
-
-                {isAnalyticsSectionOpen && (
-                  <div className="border-t border-gray-200 px-4 py-3">
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-500">
-                          Total Runs
-                        </span>
-
-                        <span className="text-sm font-medium text-gray-900">
-                          {analytics.totalRuns}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-500">
-                          Successful
-                        </span>
-
-                        <span className="text-sm font-medium text-gray-900">
-                          {analytics.successfulRuns}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-500">Failed</span>
-
-                        <span className="text-sm font-medium text-gray-900">
-                          {analytics.failedRuns}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-500">
-                          Average Duration
-                        </span>
-
-                        <span className="text-sm font-medium text-gray-900">
-                          {Math.round(analytics.averageDurationMs)} ms
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-500">
-                          Input Tokens
-                        </span>
-
-                        <span className="text-sm font-medium text-gray-900">
-                          {formatTokens(analytics.totalInputTokens)}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-500">
-                          Output Tokens
-                        </span>
-
-                        <span className="text-sm font-medium text-gray-900">
-                          {formatTokens(analytics.totalOutputTokens)}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-500">
-                          Total Tokens
-                        </span>
-
-                        <span className="text-sm font-medium text-gray-900">
-                          {formatTokens(analytics.totalTokens)}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-500">
-                          Estimated Cost
-                        </span>
-
-                        <span className="text-sm font-medium text-gray-900">
-                          {formatCost(analytics.totalEstimatedCost)}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-500">
-                          Total Tool Calls
-                        </span>
-
-                        <span className="text-sm font-medium text-gray-900">
-                          {analytics.totalToolCalls}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Tool Usage Accordion */}
-              <div className="rounded-lg border border-gray-200">
-                <button
-                  type="button"
-                  onClick={() => setIsToolUsageOpen((current) => !current)}
-                  className="flex w-full items-center justify-between px-4 py-3 text-left bg-gray-100 rounded-tl-lg rounded-tr-lg"
-                >
-                  <span className="text-sm font-semibold">Tool Usage</span>
-
-                  <span className="text-lg leading-none">
-                    {isToolUsageOpen ? "−" : "+"}
-                  </span>
-                </button>
-
-                {isToolUsageOpen && (
-                  <div className="border-t border-gray-200 px-4 py-3">
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-500">
-                          Search My Notes
-                        </span>
-
-                        <span className="text-sm font-medium text-gray-900">
-                          {analytics.toolUsage.search_my_notes}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-500">Get Note</span>
-
-                        <span className="text-sm font-medium text-gray-900">
-                          {analytics.toolUsage.get_note}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-500">
-                          Create Note
-                        </span>
-
-                        <span className="text-sm font-medium text-gray-900">
-                          {analytics.toolUsage.create_note}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-500">
-                          Update Note
-                        </span>
-
-                        <span className="text-sm font-medium text-gray-900">
-                          {analytics.toolUsage.update_note}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-500">
-                          Delete Note
-                        </span>
-
-                        <span className="text-sm font-medium text-gray-900">
-                          {analytics.toolUsage.delete_note}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Recent AI Runs */}
-              <div className="rounded-lg border border-gray-200">
-                <button
-                  type="button"
-                  onClick={() => setAIRundOpen((current) => !current)}
-                  className="flex w-full items-center justify-between px-4 py-3 text-left bg-gray-100 rounded-tl-lg rounded-tr-lg"
-                >
-                  <span className="text-sm font-semibold">Recent AI Runs</span>
-
-                  <span className="text-lg leading-none">
-                    {aIRundOpen ? "−" : "+"}
-                  </span>
-                </button>
-
-                {aIRundOpen && (
-                  <div className="border-t border-gray-200 p-3">
-                    {isRunsLoading ? (
-                      <p className="text-sm text-gray-500">Loading runs...</p>
-                    ) : runs.length === 0 ? (
-                      <p className="text-sm text-gray-500">No AI runs yet.</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {runs.slice(0, 10).map((run) => (
-                          <div
-                            key={run.id}
-                            className="rounded-lg border border-gray-200 p-3"
-                          >
-                            <div className="flex items-start justify-between gap-3">
-                              <p className="min-w-0 truncate text-sm font-medium text-gray-800">
-                                {run.question}
-                              </p>
-
-                              <span
-                                className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${
-                                  run.status === "success"
-                                    ? "bg-green-50 text-green-700"
-                                    : "bg-red-50 text-red-700"
-                                }`}
-                              >
-                                {run.status}
-                              </span>
-                            </div>
-
-                            <div className="flex justify-between text-xs text-gray-500 mt-2">
-                              <span>{run.model}</span>
-
-                              <span>{Math.round(run.durationMs)} ms</span>
-
-                              <span>
-                                {formatTokens(run.totalTokens)} tokens
-                              </span>
-
-                              <span className="mr-1">
-                                {formatCost(run.estimatedCost)}
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : null}
-        </div>
-      </Dialog>
-
       {/* Scrollable Result Area */}
-      <div className="flex items-start scrollbar-none overflow-y-auto h-full mb-28 pb-1 pr-1">
+      <div className="flex items-start scrollbar-none overflow-y-auto h-full mb-27 pr-1">
         {/* All Chats */}
         {mode === "ask" && (
-          <Card className="flex flex-col h-full min-h-0 w-52 scrollbar-none p-3 mr-5">
+          <Card className="flex flex-col h-full min-h-0 w-52 scrollbar-none p-3 mr-3">
             <Button
               type="button"
               variant="secondary"
@@ -714,42 +533,151 @@ function AIAssistant() {
             </Button>
 
             {isHistoryLoading ? (
-              <p className="text-sm text-gray-500">Loading history...</p>
+              <p className="text-sm text-center text-gray-500">
+                Loading history...
+              </p>
             ) : history.length === 0 ? (
-              <p className="text-sm text-gray-500">No notes yet.</p>
+              <p className="text-sm text-center text-gray-500">No notes yet.</p>
             ) : (
               <div className="space-y-3 scrollbar-none overflow-auto w-[-webkit-fill-available]">
                 {history?.map((conversation) => {
                   const conversationTitle = getConversationTitle(conversation);
                   return (
-                    <button
+                    <div
                       key={conversation._id}
-                      type="button"
-                      onClick={() => {
-                        setMode("ask");
-                        setConversationId(conversation._id);
-                        setPrompt("");
-                        setResponse("");
-                        setGeneratedNote(null);
-                        setPendingAction(null);
-                      }}
-                      className={`w-full rounded-lg border p-2 text-left transition ${
+                      className={`relative rounded-lg border p-0 transition ${
                         conversation._id === conversationId
                           ? "border-blue-300 bg-blue-50"
                           : "border-gray-200 bg-gray-50 hover:bg-gray-100"
                       }`}
                     >
-                      <p
-                        className="truncate text-sm font-medium text-gray-800"
-                        title={conversationTitle}
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          setMode("ask");
+                          setConversationId(conversation._id);
+                          setPrompt("");
+                          setResponse("");
+                          setSources([]);
+                          setGeneratedNote(null);
+                          setPendingAction(null);
+                        }}
+                        variant="transparent"
+                        className="w-full text-left p-3"
                       >
-                        {conversationTitle}
-                      </p>
+                        <p
+                          className={`truncate font-medium text-gray-800 ${
+                            editingHistoryId === conversation._id
+                              ? "invisible"
+                              : ""
+                          }`}
+                          title={conversationTitle}
+                        >
+                          {conversationTitle}
+                        </p>
 
-                      <p className="mt-1 text-xs text-gray-500">
-                        {new Date(conversation.updatedAt).toLocaleString()}
-                      </p>
-                    </button>
+                        <p className="mt-1 text-xs text-gray-500">
+                          {new Date(conversation.updatedAt).toLocaleString()}
+                        </p>
+                      </Button>
+
+                      {editingHistoryId === conversation._id && (
+                        <input
+                          type="text"
+                          value={editingHistoryTitle}
+                          autoFocus
+                          aria-label="Edit chat title"
+                          className="absolute left-2 right-2 top-2 z-20 w-[calc(100%-1rem)] rounded-md border border-blue-400 bg-white px-2 py-1 text-sm text-gray-800 outline-none focus:ring-2 focus:ring-blue-200"
+                          onChange={(event) =>
+                            setEditingHistoryTitle(event.target.value)
+                          }
+                          onFocus={(event) => event.currentTarget.select()}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              void handleSaveHistoryTitle(conversation);
+                            }
+                            if (event.key === "Escape") {
+                              setEditingHistoryId(null);
+                              setEditingHistoryTitle("");
+                            }
+                          }}
+                        />
+                      )}
+
+                      {conversation.isPinned && (
+                        <span
+                          className="absolute right-8 top-2 text-xs"
+                          title="Pinned"
+                        >
+                          📌
+                        </span>
+                      )}
+
+                      <Button
+                        type="button"
+                        aria-label="Chat options"
+                        title="Chat options"
+                        onClick={() =>
+                          setOpenHistoryMenu((current) =>
+                            current === conversation._id
+                              ? null
+                              : conversation._id,
+                          )
+                        }
+                        variant="transWhite"
+                        className="absolute text-2xl right-1 top-1 rounded p-1"
+                      >
+                        ⋮
+                      </Button>
+
+                      {openHistoryMenu === conversation._id && (
+                        <div className="absolute right-1 top-8 z-30 min-w-36 rounded-md border border-gray-200 bg-white p-1 shadow-lg">
+                          {/* Edit */}
+                          <Button
+                            type="button"
+                            onClick={() => handleEditHistoryTitle(conversation)}
+                            variant="transWhite"
+                            className="flex w-full items-center gap-2 rounded px-3 py-2 text-left hover:text-gray-500"
+                          >
+                            <Pencil size={15} />
+                            <span>Rename</span>
+                          </Button>
+
+                          {/* Pin / Unpin */}
+                          <Button
+                            type="button"
+                            onClick={() => handleToggleHistoryPin(conversation)}
+                            variant="transWhite"
+                            className="flex w-full items-center gap-2 rounded px-3 py-2 text-left hover:text-gray-500"
+                          >
+                            {conversation.isPinned ? (
+                              <PinOff size={15} />
+                            ) : (
+                              <Pin size={15} />
+                            )}
+
+                            <span>
+                              {conversation.isPinned ? "Unpin" : "Pin"}
+                            </span>
+                          </Button>
+
+                          {/* Delete */}
+                          <Button
+                            type="button"
+                            onClick={() => {
+                              handleOpenDeleteHistoryDialog(conversation);
+                              setOpenHistoryMenu(null);
+                            }}
+                            variant="transWhite"
+                            className="flex w-full items-center gap-2 rounded px-3 py-2 text-left hover:text-gray-500"
+                          >
+                            <Trash2 size={15} />
+                            <span>Delete</span>
+                          </Button>
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>
@@ -757,7 +685,7 @@ function AIAssistant() {
           </Card>
         )}
 
-        <div className="flex flex-col gap-5 md:flex-row w-full h-full min-h-0">
+        <div className="flex flex-col gap-3 md:flex-row w-full h-full min-h-0">
           {/* AI Response */}
           {(response || selectedConversation?.messages?.length) && (
             <Card className="flex flex-col flex-1 h-full min-h-0 min-w-0">
@@ -838,16 +766,15 @@ function AIAssistant() {
               {/* Fixed Header + Actions */}
               <div className="mb-5 shrink-0">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <h2 className="text-xl font-semibold text-gray-900">
-                      Generated Note
-                    </h2>
-                  </div>
+                  <h2 className="text-xl font-semibold text-gray-900">
+                    Generated Note
+                  </h2>
 
                   <div className="flex shrink-0 flex-wrap gap-3">
                     <Button
                       type="button"
                       onClick={handleSaveNote}
+                      variant="blurBlue"
                       disabled={
                         isSaving ||
                         !generatedNote.title.trim() ||
@@ -861,7 +788,9 @@ function AIAssistant() {
                       type="button"
                       variant="secondary"
                       onClick={handleRegenerate}
-                      disabled={isGenerating || isSaving || !prompt.trim()}
+                      disabled={
+                        isGenerating || isSaving || !generatedPrompt.trim()
+                      }
                     >
                       Regenerate
                     </Button>
@@ -934,11 +863,41 @@ function AIAssistant() {
 
           {!generatedNote && !conversationId && (
             <div className="flex justify-center items-center text-2xl font-medium w-full">
-              Hey {name?.charAt(0).toUpperCase() || "there"}, what would you like
-              to explore today?
+              Hey {name?.charAt(0).toUpperCase() || "there"}, what would you
+              like to explore today?
             </div>
           )}
         </div>
+
+        {/* Delete Chat Confirmation Dialog */}
+        <Dialog
+          open={isDeleteHistoryDialogOpen}
+          title="Delete Chat?"
+          onClose={handleCloseDeleteHistoryDialog}
+          className="min-h-auto"
+        >
+          <div>
+            Are you sure you want to permanently delete{" "}
+            <strong>
+              {conversationToDelete
+                ? getConversationTitle(conversationToDelete)
+                : ""}
+            </strong>
+            ?
+          </div>
+
+          <div className="mt-5 flex justify-end gap-2">
+            <Button
+              variant="secondary"
+              onClick={handleCloseDeleteHistoryDialog}
+            >
+              Cancel
+            </Button>
+            <Button variant="blurDanger" onClick={handleConfirmDeleteHistory}>
+              Delete
+            </Button>
+          </div>
+        </Dialog>
 
         <Dialog
           open={Boolean(pendingAction)}
@@ -1041,42 +1000,47 @@ function AIAssistant() {
                     }
                   }
                 }}
-                className="resize-none border-0 shadow-none focus:ring-0 scrollbar-hide text-xl p-0"
+                className="resize-none border-0 shadow-none focus:ring-0 scrollbar-hide text-xl p-0 mb-0"
               />
             </div>
 
             <div className="rounded-xl bg-gray-200 text-black min-w-max h-fit p-1">
-              <button
+              <Button
                 type="button"
                 title="Ask questions about your notes"
                 disabled={isGenerating}
                 onClick={() => handleModeChange("ask")}
+                variant="transWhite"
                 className={`rounded-lg px-5 py-3 text-sm font-medium transition ${
-                  mode === "ask" ? "bg-white shadow-sm" : "hover:text-gray-500"
+                  mode === "ask"
+                    ? "bg-white hover:bg-white shadow-sm"
+                    : "hover:text-gray-500 hover:bg-transparent"
                 }`}
               >
                 Ask Note
-              </button>
+              </Button>
 
-              <button
+              <Button
                 type="button"
                 title="Generate notes, summaries, and more"
                 disabled={isGenerating}
                 onClick={() => handleModeChange("generate")}
+                variant="transWhite"
                 className={`rounded-lg px-5 py-3 text-sm font-medium transition ${
                   mode === "generate"
-                    ? "bg-white shadow-sm"
-                    : "hover:text-gray-500"
+                    ? "bg-white hover:bg-white shadow-sm"
+                    : "hover:text-gray-500 hover:bg-transparent"
                 }`}
               >
                 Generate
-              </button>
+              </Button>
             </div>
 
             <Button
               type="button"
               onClick={handleGenerate}
               disabled={isGenerating || !prompt.trim()}
+              variant="blurBlue"
               className="shrink-0 send-btn h-[-webkit-fill-available]"
             >
               <svg
@@ -1085,38 +1049,15 @@ function AIAssistant() {
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               >
                 <line x1="12" y1="19" x2="12" y2="5" />
                 <polyline points="5 12 12 5 19 12" />
               </svg>
             </Button>
           </div>
-
-          {/* <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => setIsAnalyticsOpen(true)}
-              title="click to Show Analytics"
-              className="rounded-xl font-medium transition-all duration-200 bg-blue-600 text-white hover:bg-blue-700 p-2"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.8}
-                stroke="currentColor"
-                className="h-7 w-7"
-              >
-                <rect x="3" y="3" width="7.5" height="7.5" rx="1" />
-                <rect x="14" y="3" width="7.5" height="7.5" rx="1" />
-                <rect x="3" y="14" width="7.5" height="7.5" rx="1" />
-                <rect x="14" y="14" width="7.5" height="7.5" rx="1" />
-              </svg>
-            </button>
-          </div> */}
         </div>
       </Card>
     </div>

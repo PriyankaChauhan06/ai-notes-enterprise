@@ -56,6 +56,28 @@ const aiConversationSchema = new Schema(
       index: true,
     },
 
+    title: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
+
+    isPinned: {
+      type: Boolean,
+      default: false,
+    },
+
+    pinnedAt: {
+      type: Date,
+      default: null,
+    },
+
+    pinOrder: {
+      type: Number,
+      default: null,
+    },
+
     messages: {
       type: [messageSchema],
       default: [],

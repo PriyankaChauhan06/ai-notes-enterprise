@@ -1,5 +1,9 @@
 import { Router } from "express";
-import { getAIHistoryController } from "../controllers/ai-history.controller";
+import {
+  getAIHistoryController,
+  updateAIHistoryController,
+  deleteAIHistoryController,
+} from "../controllers/ai-history.controller";
 import {
   agentAskController,
   agentStreamController,
@@ -52,6 +56,14 @@ router.post(
 );
 
 router.get("/history", asyncHandler(getAIHistoryController));
+router.patch(
+  "/history/:conversationId",
+  asyncHandler(updateAIHistoryController),
+);
+router.delete(
+  "/history/:conversationId",
+  asyncHandler(deleteAIHistoryController),
+);
 
 router.get(
   "/analytics",

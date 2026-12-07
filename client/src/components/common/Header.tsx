@@ -57,31 +57,34 @@ function Header() {
               <p className="text-sm text-gray-500">{email}</p>
             </div>
 
-            {/* <button
+            {/* <Button
               onClick={() => setIsOpen(false)}
               className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-gray-600 hover:bg-gray-100"
             >
               <User size={18} />
               Profile
-            </button>
+            </Button>
 
-            <button
+            <Button
               onClick={() => setIsOpen(false)}
               className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-gray-600 hover:bg-gray-100"
             >
               <Settings size={18} />
               Settings
-            </button> */}
+            </Button> */}
 
             <div className="my-1 border-t border-gray-200" />
 
-            <button
+            <Button
+              type="button"
+              title="Logout"
+              variant="secondary"
               onClick={handleLogout}
-              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-red-500 hover:bg-red-50"
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5"
             >
               <LogOut size={18} />
               Logout
-            </button>
+            </ Button>
           </div>
         )}
       </div>

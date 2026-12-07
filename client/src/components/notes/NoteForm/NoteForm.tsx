@@ -44,41 +44,42 @@ function NoteForm({ onAddNote, editingNote }: NoteFormProps) {
 
   return (
     <div className="space-y-5">
-      <Input
-        label="Title"
-        placeholder="Enter note title"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-      />
+      <div className="custom-scrollbar overflow-y-auto overflow-x-hidden h-96">
+        <Input
+          label="Title"
+          placeholder="Enter note title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
 
-      <Textarea
-        label="Description"
-        placeholder="Write your note..."
-        rows={7}
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-      />
+        <Textarea
+          label="Description"
+          placeholder="Write your note..."
+          rows={7}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
 
-      <Input
-        label="category"
-        placeholder="react, JavaScript, DevOps, Database, Security, Auth"
-        value={category}
-        onChange={(e) => setCategory(e.target.value)}
-      />
+        <Input
+          label="category"
+          placeholder="react, JavaScript, DevOps, Database, Security, Auth"
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+        />
 
-      <Input
-        label="Tags"
-        placeholder="react, hooks, interview"
-        value={tagsInput}
-        onChange={(e) => setTagsInput(e.target.value)}
-      />
+        <Input
+          label="Tags"
+          placeholder="react, hooks, interview"
+          value={tagsInput}
+          onChange={(e) => setTagsInput(e.target.value)}
+        />
 
-      <p className="text-xs text-gray-500">
-        Separate multiple tags with commas.
-      </p>
-
+        <p className="text-xs text-gray-500">
+          Separate multiple tags with commas.
+        </p>
+      </div>
       <div className="flex justify-end">
-        <Button type="button" onClick={handleSubmit}>
+        <Button variant="blurBlue" onClick={handleSubmit}>
           {editingNote ? "Update Note" : "Add Note"}
         </Button>
       </div>

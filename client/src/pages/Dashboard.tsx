@@ -22,7 +22,7 @@ function Dashboard() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Stats */}
-      <section className="grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-5 mb-5">
+      <section className="grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-3 mb-3">
         <StatsCard
           title="Total Notes"
           value={totalNotes}

@@ -29,3 +29,7 @@ textarea:focus {
 .scrollbar-hide::-webkit-scrollbar {
   display: none; /* Chrome/Safari */
 }
+
+.prompt-header .ag-header-cell-text {
+  padding-left: 4px !important;
+}

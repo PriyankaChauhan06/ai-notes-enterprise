@@ -28,3 +28,15 @@ export async function getAIHistory() {
 
   return response.data.data;
 }
+
+export async function updateAIHistory(
+  conversationId: string,
+  updates: { title?: string; isPinned?: boolean },
+) {
+  const response = await api.patch(`/ai/history/${conversationId}`, updates);
+  return response.data.data;
+}
+
+export async function deleteAIHistory(conversationId: string) {
+  await api.delete(`/ai/history/${conversationId}`);
+}
