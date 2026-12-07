@@ -17,7 +17,7 @@ export const navItems = [
     icon: Bot,
   },
   {
-    label: "AI Analytics",
+    label: "Analytics",
     path: "/ai-analytics",
     icon: ChartColumn,
   },

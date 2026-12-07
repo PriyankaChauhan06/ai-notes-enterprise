@@ -166,7 +166,7 @@ function AIAnalytics() {
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto">
+    <div className="flex flex-col h-full min-h-0 relative main-content">
       {/* Loading and Error */}
       {isAnalyticsLoading && (
         <p className="text-sm text-gray-400">Loading analytics...</p>
@@ -273,7 +273,7 @@ function AIAnalytics() {
       )}
 
       {/* AI Runs - AG Grid */}
-      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm mt-3">
         {/* Table Header */}
         <div className="flex items-center justify-between gap-3 border-b border-gray-200 p-3">
           <h3 className="font-semibold text-blue-700">AI runs</h3>
