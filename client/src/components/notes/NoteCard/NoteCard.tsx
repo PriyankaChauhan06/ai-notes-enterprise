@@ -42,7 +42,7 @@ function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
             </Button>
 
             <Button
-              variant="danger"
+              variant="blurDanger"
               onClick={() => setIsDeleteDialogOpen(true)}
             >
               Delete
@@ -65,9 +65,14 @@ function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
         </p>
 
         <div className="mt-5 flex justify-end gap-2">
-          <Button onClick={() => setIsDeleteDialogOpen(false)}>Cancel</Button>
+          <Button
+            variant="secondary"
+            onClick={() => setIsDeleteDialogOpen(false)}
+          >
+            Cancel
+          </Button>
 
-          <Button variant="danger" onClick={handleDelete}>
+          <Button variant="blurDanger" onClick={handleDelete}>
             Delete
           </Button>
         </div>

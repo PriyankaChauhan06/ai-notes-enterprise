@@ -43,6 +43,10 @@ export interface AIConversationMessage {
 export interface AIConversation {
   _id: string;
   messages: AIConversationMessage[];
+  title?: string;
+  isPinned?: boolean;
+  pinnedAt?: string | null;
+  pinOrder?: number | null;
   createdAt: string;
   updatedAt: string;
   // sources?: AIHistorySource[];

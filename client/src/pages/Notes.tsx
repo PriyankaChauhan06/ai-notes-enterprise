@@ -124,7 +124,7 @@ function Notes() {
     <>
       <div className="flex h-full min-h-0 flex-col">
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between mb-5">
+        <div className="flex shrink-0 items-center justify-between mb-3">
           <Card className="w-[-webkit-fill-available] p-3">
             <div className="flex justify-between items-center">
               <div className="flex w-full mr-4">
@@ -143,36 +143,37 @@ function Notes() {
                   type="search"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-lg"
+                  className="w-lg mb-0"
                 />
               </div>
 
-              <Card className="p-3 mr-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-gray-700 xl:block md:hidden">
-                    Favorites
-                  </span>
+              <div className="flex items-center gap-2 p-3 mr-3">
+                <span className="font-medium text-gray-700 xl:block md:hidden">
+                  Favorites
+                </span>
 
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={showFavoritesOnly}
-                    title={showFavoritesOnly ? "Show All Notes" : "Show Favorites Only"}
-                    onClick={() => setShowFavoritesOnly((current) => !current)}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-                      showFavoritesOnly ? "bg-blue-600" : "bg-gray-300"
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={showFavoritesOnly}
+                  title={
+                    showFavoritesOnly ? "Show All Notes" : "Show Favorites Only"
+                  }
+                  onClick={() => setShowFavoritesOnly((current) => !current)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                    showFavoritesOnly ? "bg-blue-600" : "bg-gray-300"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform duration-200 ${
+                      showFavoritesOnly ? "translate-x-5" : "translate-x-0.5"
                     }`}
-                  >
-                    <span
-                      className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform duration-200 ${
-                        showFavoritesOnly ? "translate-x-5" : "translate-x-0.5"
-                      }`}
-                    />
-                  </button>
-                </div>
-              </Card>
+                  />
+                </button>
+              </div>
 
               <Button
+                variant="blurBlue"
                 onClick={() => {
                   setEditingNote(null);
                   setIsNoteDialogOpen(true);
@@ -186,36 +187,48 @@ function Notes() {
         </div>
 
         {/* Notes */}
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar">
+        <div className="min-h-0 flex-1 custom-scrollbar overflow-y-auto overflow-x-hidden">
           <div className="grid grid-cols-1 gap-5 pb-5 md:grid-cols-2 xl:grid-cols-3">
             {filteredNotes.map((note) => (
-              <Card key={note.id} className="flex flex-col h-52.5">
-                <h3 className="text-lg font-semibold">{note.title}</h3>
+              <Card key={note.id} className="flex flex-col h-58">
+                <div className="flex items-center justify-between">
+                  <h3
+                    className="text-lg line-clamp-1 font-semibold"
+                    title={note.title}
+                  >
+                    {note.title}
+                  </h3>
+                  {/* Favorite */}
+                  <Button
+                    title={
+                      note.isFavorite
+                        ? "Remove from Favorites"
+                        : "Add to Favorites"
+                    }
+                    variant="transparent"
+                    className="hover:bg-gray-200 text-black p-0 text-xl"
+                    onClick={() => toggleFavorite(note.id)}
+                  >
+                    {note.isFavorite ? "⭐" : "☆"}
+                  </Button>
+                </div>
 
-                <p className="mt-2 line-clamp-4 text-sm text-gray-600">
+                <p className="mt-2 line-clamp-4 text-base text-gray-600">
                   {note.description}
                 </p>
 
-                <div className="mt-auto flex gap-2">
+                <div className="mt-auto flex justify-end gap-3">
                   {/* Edit */}
                   <Button
-                    variant="secondary"
+                    variant="blurBlue"
                     onClick={() => handleEditNote(note)}
                   >
                     Edit
                   </Button>
 
-                  {/* Favorite */}
-                  <Button
-                    variant="secondary"
-                    onClick={() => toggleFavorite(note.id)}
-                  >
-                    {note.isFavorite ? "⭐ Unfavorite" : "☆ Favorite"}
-                  </Button>
-
                   {/* Delete */}
                   <Button
-                    variant="danger"
+                    variant="blurDanger"
                     onClick={() => handleOpenDeleteDialog(note)}
                   >
                     Delete
@@ -252,8 +265,10 @@ function Notes() {
           </div>
 
           <div className="mt-5 flex justify-end gap-2">
-            <Button onClick={handleCloseDeleteDialog}>Cancel</Button>
-            <Button variant="danger" onClick={handleConfirmDelete}>
+            <Button variant="secondary" onClick={handleCloseDeleteDialog}>
+              Cancel
+            </Button>
+            <Button variant="blurDanger" onClick={handleConfirmDelete}>
               Delete
             </Button>
           </div>

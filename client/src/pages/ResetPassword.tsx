@@ -112,13 +112,14 @@ function ResetPassword() {
                   required
                 />
 
-                <button
+                <Button
                   type="button"
                   onClick={() => setShowPassword((current) => !current)}
-                  className="absolute right-3 top-9 rounded-md px-2 py-1 text-sm text-gray-500 hover:text-gray-900"
+                  variant="transparent"
+                  className="absolute right-3 top-9 rounded-md px-2 py-1 text-sm"
                 >
                   {showPassword ? "Hide" : "Show"}
-                </button>
+                </Button>
               </div>
 
               <div className="relative">
@@ -132,13 +133,14 @@ function ResetPassword() {
                   required
                 />
 
-                <button
+                <Button
                   type="button"
                   onClick={() => setShowConfirmPassword((current) => !current)}
-                  className="absolute right-3 top-9 rounded-md px-2 py-1 text-sm text-gray-500 hover:text-gray-900"
+                  variant="transparent"
+                  className="absolute right-3 top-9 rounded-md px-2 py-1 text-sm"
                 >
                   {showConfirmPassword ? "Hide" : "Show"}
-                </button>
+                </Button>
               </div>
 
               <Button type="submit" className="w-full" disabled={isLoading}>

@@ -1,4 +1,5 @@
 import type { InputHTMLAttributes } from "react";
+import { twMerge } from "tailwind-merge";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -7,7 +8,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 function Input({ label, error, className = "", ...props }: InputProps) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className={twMerge("mb-3 flex flex-col gap-1", className)}>
       {label && <label className="font-medium text-gray-700">{label}</label>}
 
       <input

@@ -1,12 +1,9 @@
 name: CI
 
 on:
-  push:
-    branches:
-      - main
-      - develop
-
   pull_request:
+    types:
+      - closed
     branches:
       - main
       - develop
@@ -17,8 +14,12 @@ permissions:
 
 jobs:
   build:
+    name: Build and Push Docker Images
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.merged == true
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -90,14 +91,20 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: ./server
+          push: true
+          tags: ${{ steps.meta-backend.outputs.tags }}
+          labels: ${{ steps.meta-backend.outputs.labels }}
 
   deploy:
     name: Deploy to production EC2
     runs-on: ubuntu-latest
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.base.ref == 'main'
     timeout-minutes: 10
-
     permissions:
       id-token: write
       contents: read

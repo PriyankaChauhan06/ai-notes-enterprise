@@ -14,6 +14,7 @@ function Sidebar() {
           <NavLink
             key={item.path}
             to={item.path}
+            title={item.label}
             className={({ isActive }) =>
               `block rounded-lg px-4 py-3 text-sm font-medium transition ${
                 isActive

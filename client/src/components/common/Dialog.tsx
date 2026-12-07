@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Button } from "../../components/common/index";
 
 interface DialogProps {
   open: boolean;
@@ -31,14 +32,15 @@ function Dialog({
         <div className="mb-4 flex shrink-0 items-center justify-between">
           <h2 className="text-xl font-semibold text-purple-900">{title}</h2>
 
-          <button
+          <Button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-2 py-1 text-xl text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+            variant="transparent"
+            className="rounded-lg px-2 py-1 text-3xl text-gray-500"
             aria-label="Close dialog"
           >
             ×
-          </button>
+          </Button>
         </div>
 
         {/* Content */}
