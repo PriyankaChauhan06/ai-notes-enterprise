@@ -56,7 +56,7 @@ export async function loginUser(data: LoginData) {
   });
 
   const accessToken = `Bearer ${generateAccessToken(userId)}`;
-  const refreshToken = generateRefreshToken(userId, sessionId);
+  const refreshToken = `Bearer ${generateRefreshToken(userId, sessionId)}`;
 
   const { _id, name, email } = user;
   return {
