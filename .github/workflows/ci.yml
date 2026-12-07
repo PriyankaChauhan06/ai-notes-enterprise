@@ -1,9 +1,12 @@
 name: CI
 
 on:
-  push:
+  pull_request:
+    types:
+      - closed
     branches:
       - main
+      - develop
 
 permissions:
   contents: read
@@ -12,12 +15,16 @@ permissions:
 jobs:
   build:
     name: Build and Push Docker Images
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -28,7 +35,6 @@ jobs:
             client/package-lock.json
             server/package-lock.json
 
-      # Frontend build
       - name: Install frontend dependencies
         working-directory: client
         run: npm ci
@@ -37,7 +43,6 @@ jobs:
         working-directory: client
         run: npm run build
 
-      # Backend build
       - name: Install backend dependencies
         working-directory: server
         run: npm ci
@@ -46,7 +51,6 @@ jobs:
         working-directory: server
         run: npm run build
 
-      # Docker login
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
@@ -54,7 +58,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Frontend image metadata
       - name: Docker metadata - frontend
         id: meta-frontend
         uses: docker/metadata-action@v6
@@ -65,7 +68,6 @@ jobs:
             type=sha,prefix=sha-
             type=raw,value=latest,enable={{is_default_branch}}
 
-      # Build and push frontend
       - name: Build and push frontend image
         uses: docker/build-push-action@v7
         with:
@@ -77,7 +79,6 @@ jobs:
             VITE_API_URL=/api
             VITE_GOOGLE_CLIENT_ID=${{ vars.VITE_GOOGLE_CLIENT_ID }}
 
-      # Backend image metadata
       - name: Docker metadata - backend
         id: meta-backend
         uses: docker/metadata-action@v6
@@ -88,7 +89,6 @@ jobs:
             type=sha,prefix=sha-
             type=raw,value=latest,enable={{is_default_branch}}
 
-      # Build and push backend
       - name: Build and push backend image
         uses: docker/build-push-action@v7
         with:
@@ -101,8 +101,12 @@ jobs:
     name: Deploy to production EC2
     runs-on: ubuntu-latest
     needs: build
-    timeout-minutes: 15
-
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.base.ref == 'main'
+    timeout-minutes: 10
     permissions:
       id-token: write
       contents: read
@@ -112,19 +116,31 @@ jobs:
       INSTANCE_ID: i-0117b39ee4bfda1f0
 
     steps:
-      # AWS OIDC authentication
+      - name: Debug GitHub OIDC claims
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const token = await core.getIDToken();
+            const payload = JSON.parse(
+              Buffer.from(token.split('.')[1], 'base64url').toString()
+            );
+
+            console.log("OIDC issuer:", payload.iss);
+            console.log("OIDC audience:", payload.aud);
+            console.log("OIDC subject:", payload.sub);
+            console.log("OIDC repository:", payload.repository);
+            console.log("OIDC event:", payload.event_name);
+            console.log("OIDC ref:", payload.ref);
+
       - name: Configure AWS credentials using OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-          audience: sts.amazonaws.com
 
-      # Verify AWS identity
       - name: Verify AWS identity
         run: aws sts get-caller-identity
 
-      # Deploy to EC2 using SSM
       - name: Deploy using AWS Systems Manager
         shell: bash
         run: |
@@ -151,22 +167,19 @@ jobs:
             echo "Checking API health..."
 
             for attempt in $(seq 1 12); do
-              if curl --fail --silent --show-error \
-                http://localhost/api/health; then
+              if curl --fail --silent --show-error http://localhost/api/health; then
                 echo "API health check passed."
                 break
               fi
 
               if [ "$attempt" -eq 12 ]; then
-                echo "API health check failed."
-                echo "Container status:"
+                echo "API health check failed. Container diagnostics:"
                 docker compose -f docker-compose.prod.yml ps
-                echo "Container logs:"
                 docker compose -f docker-compose.prod.yml logs --tail=100
                 exit 1
               fi
 
-              echo "API not ready. Attempt $attempt/12..."
+              echo "API not ready yet. Attempt $attempt/12..."
               sleep 10
             done
 
