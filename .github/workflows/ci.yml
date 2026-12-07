@@ -165,8 +165,23 @@ jobs:
             docker compose -f docker-compose.prod.yml up -d
 
             echo "Checking API health..."
-            sleep 10
-            curl --fail --silent --show-error http://localhost/api/health
+
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent --show-error http://localhost/api/health; then
+                echo "API health check passed."
+                break
+              fi
+
+              if [ "$attempt" -eq 12 ]; then
+                echo "API health check failed. Container diagnostics:"
+                docker compose -f docker-compose.prod.yml ps
+                docker compose -f docker-compose.prod.yml logs --tail=100
+                exit 1
+              fi
+
+              echo "API not ready yet. Attempt $attempt/12..."
+              sleep 10
+            done
 
             echo "Deployment completed successfully."
           '
@@ -219,5 +234,3 @@ jobs:
             echo "Deployment failed."
             exit 1
           fi
-
-          
