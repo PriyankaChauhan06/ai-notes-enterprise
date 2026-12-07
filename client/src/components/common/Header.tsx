@@ -29,8 +29,14 @@ function Header() {
             }
           >
             {({ isActive }) => (
-              <span className={isActive ? "text-blue-700 " : "text-black"}>
-                {item.label}
+              <span className={isActive ? "text-blue-700" : "text-black"}>
+                {/* 768px and below: Icon */}
+                <span className="hidden max-md:inline">
+                  {item.icon && <item.icon aria-hidden="true" />}
+                </span>
+
+                {/* Above 768px: Label */}
+                <span className="max-md:hidden">{item.label}</span>
               </span>
             )}
           </NavLink>
@@ -84,7 +90,7 @@ function Header() {
             >
               <LogOut size={18} />
               Logout
-            </ Button>
+            </Button>
           </div>
         )}
       </div>

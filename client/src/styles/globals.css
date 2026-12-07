@@ -33,3 +33,11 @@ textarea:focus {
 .prompt-header .ag-header-cell-text {
   padding-left: 4px !important;
 }
+
+@media (max-width: 768px) {
+  .main-content {
+    display: block !important;
+    overflow: auto !important;
+    scrollbar-width: none !important;
+  }
+}

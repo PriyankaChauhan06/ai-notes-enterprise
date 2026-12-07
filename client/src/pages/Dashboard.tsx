@@ -20,7 +20,7 @@ function Dashboard() {
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex flex-col h-full min-h-0 relative main-content">
       {/* Stats */}
       <section className="grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-3 mb-3">
         <StatsCard

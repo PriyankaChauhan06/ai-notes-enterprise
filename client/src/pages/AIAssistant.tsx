@@ -516,12 +516,12 @@ function AIAssistant() {
   }, [conversationId, selectedConversation?.messages.length, mode]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col relative">
+    <div className="flex flex-col h-full min-h-0 relative main-content">
       {/* Scrollable Result Area */}
-      <div className="flex items-start scrollbar-none overflow-y-auto h-full mb-27 pr-1">
+      <div className="block md:flex items-start scrollbar-none overflow-y-auto md:h-full mb-3 md:mb-27 pr-1">
         {/* All Chats */}
         {mode === "ask" && (
-          <Card className="flex flex-col h-full min-h-0 w-52 scrollbar-none p-3 mr-3">
+          <Card className="flex flex-col h-80 md:h-full min-h-0 w-full md:w-52 scrollbar-none p-3 mb-3 md:mb-0 mr-3">
             <Button
               type="button"
               variant="secondary"
@@ -688,7 +688,7 @@ function AIAssistant() {
         <div className="flex flex-col gap-3 md:flex-row w-full h-full min-h-0">
           {/* AI Response */}
           {(response || selectedConversation?.messages?.length) && (
-            <Card className="flex flex-col flex-1 h-full min-h-0 min-w-0">
+            <Card className="flex flex-col flex-1 h-full md:min-h-0 min-w-0">
               {/* Fixed Header */}
               <div className="mb-5 shrink-0">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -975,9 +975,9 @@ function AIAssistant() {
       </div>
 
       {/* Mode Selector / Prompt Composer */}
-      <Card className="flex flex-col scrollbar-none absolute bottom-0 left-0 right-0 p-3 mt-5">
+      <Card className="flex flex-col scrollbar-none md:absolute md:bottom-0 md:left-0 md:right-0 md:p-3 md:mt-5">
         <div className="flex justify-end items-center">
-          <div className="border rounded-xl border-gray-200 bg-white w-[-webkit-fill-available] flex items-center gap-3 p-2">
+          <div className="border rounded-xl border-gray-200 bg-white w-[-webkit-fill-available] flex flex-col md:flex-row items-center gap-3 p-2">
             <div className="flex-1">
               <Textarea
                 placeholder={
@@ -1004,7 +1004,7 @@ function AIAssistant() {
               />
             </div>
 
-            <div className="rounded-xl bg-gray-200 text-black min-w-max h-fit p-1">
+            <div className="rounded-xl bg-gray-200 text-black min-w-max w-max h-fit p-1">
               <Button
                 type="button"
                 title="Ask questions about your notes"
@@ -1041,7 +1041,7 @@ function AIAssistant() {
               onClick={handleGenerate}
               disabled={isGenerating || !prompt.trim()}
               variant="blurBlue"
-              className="shrink-0 send-btn h-[-webkit-fill-available]"
+              className="hidden sm:block shrink-0 send-btn h-[-webkit-fill-available]"
             >
               <svg
                 width="18"
