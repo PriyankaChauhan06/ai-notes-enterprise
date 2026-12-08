@@ -343,12 +343,17 @@ function AIAssistant() {
   }
 
   async function handleCopy() {
-    console.log(response, "----------- response");
     if (!response) return;
 
     try {
+      if (!navigator.clipboard) {
+        throw new Error("Clipboard API is not available");
+      }
+
       await navigator.clipboard.writeText(response);
-    } catch {
+      toast.success("Response copied successfully!");
+    } catch (error) {
+      console.error("Clipboard copy failed:", error);
       toast.error("Unable to copy response.");
     }
   }
