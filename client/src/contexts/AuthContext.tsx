@@ -104,12 +104,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
           accessToken: string;
           user: User;
         };
-      }>("/auth/google", {
-        credential,
-      });
+      }>("/auth/google", { credential });
 
       const result = response.data.data;
 
+      result.accessToken = `Bearer ${result.accessToken}`
       setUser(result.user);
       setAccessTokenState(result.accessToken);
 
