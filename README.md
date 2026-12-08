@@ -4,6 +4,13 @@ AI Notes Enterprise is a full-stack note management application with OpenAI-powe
 
 The project is built with a React + TypeScript frontend and a Node.js + Express + TypeScript backend. MongoDB stores application data, Redis provides the cache/service dependency, and OpenAI powers the AI and embedding workflows.
 
+## Project Demo
+
+## 🎥 Project Demo
+
+- **Video 1:** [Watch Demo](https://www.loom.com/share/83ddb20623df4ca59c259bed7bdf4a8c)
+- **Video 2:** [Watch Demo](https://www.loom.com/share/a24b10cb4562429fab4cf326c9d6f842)
+
 ## Features
 
 ### Notes Management
