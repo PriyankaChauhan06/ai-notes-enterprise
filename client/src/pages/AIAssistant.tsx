@@ -343,16 +343,31 @@ function AIAssistant() {
   }
 
   async function handleCopy() {
-    console.log(response, "----------- response");
-
     if (!response) return;
 
     try {
-      if (!navigator.clipboard) {
-        throw new Error("Clipboard API is not available");
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(response);
+      } else {
+        const textArea = document.createElement("textarea");
+
+        textArea.value = response;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-9999px";
+        textArea.style.top = "0";
+
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+
+        const copied = document.execCommand("copy");
+        document.body.removeChild(textArea);
+
+        if (!copied) {
+          throw new Error("Fallback copy failed");
+        }
       }
 
-      await navigator.clipboard.writeText(response);
       toast.success("Response copied successfully!");
     } catch (error) {
       console.error("Clipboard copy failed:", error);
