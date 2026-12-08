@@ -15,10 +15,7 @@ import useAgentAnalytics from "../hooks/useAgentAnalytics";
 import useAgentRuns from "../hooks/useAgentRuns";
 import { formatCost, formatTokens } from "../utils/helpers";
 
-ModuleRegistry.registerModules([
-  _ColumnFilterModule,
-  TooltipModule,
-]);
+ModuleRegistry.registerModules([_ColumnFilterModule, TooltipModule]);
 
 function AIAnalytics() {
   const {
