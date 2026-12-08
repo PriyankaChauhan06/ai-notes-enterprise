@@ -37,6 +37,11 @@ function AIAssistant() {
   const [, setSources] = useState<AISource[]>([]);
   const [history, setHistory] = useState<AIConversation[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [generatedNoteErrors, setGeneratedNoteErrors] = useState({
+    title: false,
+    category: false,
+    tags: false,
+  });
   const [isGenerating, setIsGenerating] = useState(false);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
   const [isDeleteHistoryDialogOpen, setIsDeleteHistoryDialogOpen] =
@@ -275,10 +280,22 @@ function AIAssistant() {
   }
 
   async function handleSaveNote() {
-    if (!generatedNote) return;
+    if (!generatedNote || isSaving) return;
 
-    if (!generatedNote.title.trim() || !generatedNote.description.trim()) {
-      toast.error("Title and description are required.");
+    const newErrors = {
+      title: !generatedNote.title.trim(),
+      category: !generatedNote.category.trim(),
+      tags: !generatedNote.tags.some((tag) => tag.trim()),
+    };
+
+    setGeneratedNoteErrors(newErrors);
+
+    const emptyFields = Object.entries(newErrors)
+      .filter(([_, isEmpty]) => isEmpty)
+      .map(([field]) => field);
+
+    if (emptyFields.length > 0) {
+      toast.error(`Please fill ${emptyFields.join(", ")} fields`);
       return;
     }
 
@@ -294,6 +311,7 @@ function AIAssistant() {
       });
 
       setGeneratedNote(null);
+      setGeneratedNoteErrors({ title: false, category: false, tags: false });
       setResponse("");
       setPrompt("");
     } catch (error) {
@@ -325,6 +343,7 @@ function AIAssistant() {
   }
 
   async function handleCopy() {
+    console.log(response, "----------- response");
     if (!response) return;
 
     try {
@@ -775,11 +794,7 @@ function AIAssistant() {
                       type="button"
                       onClick={handleSaveNote}
                       variant="blurBlue"
-                      disabled={
-                        isSaving ||
-                        !generatedNote.title.trim() ||
-                        !generatedNote.description.trim()
-                      }
+                      disabled={isSaving}
                     >
                       {isSaving ? "Saving..." : "Save Note"}
                     </Button>
@@ -794,6 +809,15 @@ function AIAssistant() {
                     >
                       Regenerate
                     </Button>
+
+                    <Button
+                      type="button"
+                      variant="blurBlue"
+                      onClick={handleNewChat}
+                      disabled={isGenerating}
+                    >
+                      New Chat
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -806,12 +830,21 @@ function AIAssistant() {
                     label="Title"
                     value={generatedNote.title}
                     disabled={isSaving}
-                    onChange={(e) =>
+                    className={
+                      generatedNoteErrors.title
+                        ? "border-red-500 focus:border-red-500"
+                        : ""
+                    }
+                    onChange={(e) => {
                       setGeneratedNote({
                         ...generatedNote,
                         title: e.target.value,
-                      })
-                    }
+                      });
+                      setGeneratedNoteErrors((prev) => ({
+                        ...prev,
+                        title: false,
+                      }));
+                    }}
                   />
 
                   {/* Description */}
@@ -833,12 +866,21 @@ function AIAssistant() {
                     label="Category"
                     value={generatedNote.category}
                     disabled={isSaving}
-                    onChange={(e) =>
+                    className={
+                      generatedNoteErrors.category
+                        ? "border-red-500 focus:border-red-500"
+                        : ""
+                    }
+                    onChange={(e) => {
                       setGeneratedNote({
                         ...generatedNote,
                         category: e.target.value,
-                      })
-                    }
+                      });
+                      setGeneratedNoteErrors((prev) => ({
+                        ...prev,
+                        category: false,
+                      }));
+                    }}
                   />
 
                   {/* Tags */}
@@ -846,15 +888,24 @@ function AIAssistant() {
                     label="Tags"
                     value={generatedNote.tags.join(", ")}
                     disabled={isSaving}
-                    onChange={(e) =>
+                    className={
+                      generatedNoteErrors.tags
+                        ? "border-red-500 focus:border-red-500"
+                        : ""
+                    }
+                    onChange={(e) => {
                       setGeneratedNote({
                         ...generatedNote,
                         tags: e.target.value
                           .split(",")
                           .map((tag) => tag.trim())
                           .filter(Boolean),
-                      })
-                    }
+                      });
+                      setGeneratedNoteErrors((prev) => ({
+                        ...prev,
+                        tags: false,
+                      }));
+                    }}
                   />
                 </div>
               </div>
