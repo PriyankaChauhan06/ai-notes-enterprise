@@ -343,6 +343,8 @@ function AIAssistant() {
   }
 
   async function handleCopy() {
+    console.log(response, "----------- response");
+
     if (!response) return;
 
     try {
